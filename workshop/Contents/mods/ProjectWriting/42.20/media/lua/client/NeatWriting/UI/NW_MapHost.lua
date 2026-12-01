@@ -210,7 +210,10 @@ end
 
 --- Apre una mappa di carta. `nil` se non si puo', e allora chi chiama lascia
 --- fare a vanilla.
-function NW_MapHost.open(item, playerNum)
+---
+--- `opts.fromAction`: arriva dalla fine di ISReadMapItem (42.23+). Il suono
+--- di apertura l'ha gia' fatto l'azione al suo inizio, e non si ripete.
+function NW_MapHost.open(item, playerNum, opts)
     local player = getSpecificPlayer(playerNum or 0)
     if not item or not player then return nil end
 
@@ -242,7 +245,7 @@ function NW_MapHost.open(item, playerNum)
 
     NW_Focus.take()
     NW_Focus.read(player)
-    NW_Sound.play(player, "MapOpen")
+    if not (opts and opts.fromAction) then NW_Sound.play(player, "MapOpen") end
 
     host.keyHandler = function(key) host:onGlobalKey(key) end
     Events.OnKeyPressed.Add(host.keyHandler)

@@ -805,9 +805,34 @@ end
 -- Adesso si apre come una pagina: ferma, al centro, mondo in pausa. Se per
 -- qualunque ragione l'ospite non si apre, si torna a vanilla senza dire niente:
 -- meglio la finestra del gioco che nessuna mappa.
+--
+-- DALLA 42.23 LEGGERE UNA MAPPA E' UN'AZIONE A TEMPO (ISReadMapItem, shared):
+-- animazione di lettura, mappa in mano, suono, e in `complete` - sul server,
+-- in rete - il deposito e la mappa segnata come letta. Prima onCheckMap apriva
+-- la finestra e basta, e noi aprivamo la nostra al suo posto. Adesso si lascia
+-- fare l'azione a vanilla e si cambia solo quello che mostra alla fine
+-- (`showUI`): cosi' animazione e rete restano quelle del gioco. Sulle build
+-- senza ISReadMapItem resta il percorso di prima, qui sotto.
+-- Il doppio doBuildingStash (nostro all'apertura, poi `complete`) e' innocuo:
+-- StashSystem.prepareBuildingStash si ferma se la mappa e' gia' in alreadyReadMap.
+local ReadMapItem = rawget(_G, "ISReadMapItem")
+if ReadMapItem and ReadMapItem.showUI then
+    local showUI = ReadMapItem.showUI
+    function ReadMapItem:showUI()
+        if not theirs() and self.item then
+            local ok, host = pcall(NW_MapHost.open, self.item, self.playerNum, { fromAction = true })
+            if ok and host then return end
+            if not ok then print("NW_Map: " .. tostring(host)) end
+        end
+        return showUI(self)
+    end
+end
+
 local openMap = ISInventoryPaneContextMenu.onCheckMap
 ISInventoryPaneContextMenu.onCheckMap = function(map, player)
     local playerObj = getSpecificPlayer(player)
+    -- Con l'azione di vanilla (42.23+) l'apertura passa da showUI, sopra.
+    if ReadMapItem then return openMap(map, player) end
     if playerObj and map and not theirs() then
         -- La mappa va prima presa in mano, come fa vanilla: e' la stessa
         -- ragione per cui esiste quel controllo, e saltarlo vorrebbe dire
